@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ColumnGrid } from '../../components/ColumnGrid';
 import type { ColumnRow } from '../../components/ColumnGrid';
 import { EstimateResult } from '../../components/EstimateResult';
+import { TypeNotes, typeNoteLines } from '../../components/TypeNotes';
 import { COLUMN_TYPES, PRIMARY_NAME_DEFAULT_MAX_LENGTH } from '../../config';
 import type { Ownership } from '../../config';
 import { estimateNewTable } from '../../engine';
@@ -94,7 +95,13 @@ export function NewTableTab() {
             </section>
 
             <section className="pane" aria-label={en.result.howCalculated}>
-                <EstimateResult estimate={estimate} assumeMaximum={assumeMaximum} explanation={en.explanation.newTable} />
+                <EstimateResult
+                    estimate={estimate}
+                    assumeMaximum={assumeMaximum}
+                    explanation={en.explanation.newTable}
+                    notes={<TypeNotes types={rows.map((row) => row.type)} />}
+                    noteLines={typeNoteLines(rows.map((row) => row.type)).map((note) => `- ${note}`)}
+                />
             </section>
         </div>
     );

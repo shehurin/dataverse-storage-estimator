@@ -1,11 +1,42 @@
 {
-    "name": "pptb-dataverse-storage-estimator",
+    "name": "@shehurin/pptb-dataverse-storage-estimator",
     "version": "0.1.0",
     "displayName": "Dataverse Storage Estimator",
-    "description": "Estimate how much Dataverse database storage new tables, columns and records will use, and forecast growth and cost over time.",
+    "description": "Estimate how much Dataverse database storage new tables, new columns and new records will take, and what that storage costs.",
     "main": "index.html",
+    "icon": "icons/icon.svg",
     "author": "Stanislav Shekhurin",
     "license": "MIT",
+    "contributors": [
+        {
+            "name": "Stanislav Shekhurin",
+            "url": "https://github.com/shehurin"
+        }
+    ],
+    "configurations": {
+        "repository": "https://github.com/shehurin/dataverse-storage-estimator",
+        "readmeUrl": "https://raw.githubusercontent.com/shehurin/dataverse-storage-estimator/master/README.md"
+    },
+    "features": {
+        "minAPI": "1.2.8"
+    },
+    "keywords": [
+        "powerplatform",
+        "dataverse",
+        "toolbox",
+        "pptb",
+        "storage",
+        "capacity",
+        "estimate"
+    ],
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/shehurin/dataverse-storage-estimator.git"
+    },
+    "bugs": {
+        "url": "https://github.com/shehurin/dataverse-storage-estimator/issues"
+    },
+    "homepage": "https://github.com/shehurin/dataverse-storage-estimator#readme",
     "engines": {
         "node": ">=18.0.0"
     },

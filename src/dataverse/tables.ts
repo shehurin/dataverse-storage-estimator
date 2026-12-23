@@ -30,6 +30,17 @@ function labelOf(label: Label | null | undefined, fallback: string): string {
     return label?.UserLocalizedLabel?.Label ?? label?.LocalizedLabels?.[0]?.Label ?? fallback;
 }
 
+let tableListRequest: Promise<TableInfo[]> | undefined;
+
+/** The table list, read once and shared by every tab. A failed read is not kept, so the next call retries. */
+export function listTablesOnce(): Promise<TableInfo[]> {
+    tableListRequest ??= listTables().catch((error: unknown) => {
+        tableListRequest = undefined;
+        throw error;
+    });
+    return tableListRequest;
+}
+
 /** All tables of the connected environment, sorted by display name. */
 export async function listTables(): Promise<TableInfo[]> {
     const response = await dataverse().getAllEntitiesMetadata(['LogicalName', 'DisplayName', 'IsActivity', 'IsIntersect']);

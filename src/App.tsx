@@ -2,18 +2,17 @@ import { useState } from 'react';
 import { Tabs } from './components/Tabs';
 import type { TabItem } from './components/Tabs';
 import { useHost } from './dataverse/useHost';
+import { NewColumnsTab } from './features/new-columns/NewColumnsTab';
 import { NewRecordsTab } from './features/new-records/NewRecordsTab';
 import { NewTableTab } from './features/new-table/NewTableTab';
 import { en } from './i18n/en';
 
-type TabId = 'newTable' | 'newRecords' | 'newColumns' | 'forecast' | 'settings';
+type TabId = 'newTable' | 'newRecords' | 'newColumns';
 
 const TABS: TabItem<TabId>[] = [
     { id: 'newTable', label: en.tabs.newTable },
     { id: 'newRecords', label: en.tabs.newRecords },
     { id: 'newColumns', label: en.tabs.newColumns },
-    { id: 'forecast', label: en.tabs.forecast },
-    { id: 'settings', label: en.tabs.settings },
 ];
 
 function App() {
@@ -27,9 +26,6 @@ function App() {
                 <span className="connection">
                     {isLoading ? en.connection.loading : (connection?.name ?? en.connection.none)}
                 </span>
-                <span className="badge" title={en.calibration.notCalibratedHint}>
-                    {en.calibration.notCalibrated}
-                </span>
             </header>
 
             <Tabs items={TABS} active={tab} onChange={setTab} />
@@ -42,7 +38,9 @@ function App() {
                 <div hidden={tab !== 'newRecords'}>
                     <NewRecordsTab />
                 </div>
-                {tab !== 'newTable' && tab !== 'newRecords' && <p className="muted">{en.comingSoon}</p>}
+                <div hidden={tab !== 'newColumns'}>
+                    <NewColumnsTab />
+                </div>
             </main>
 
             <footer className="footer">{en.footer}</footer>

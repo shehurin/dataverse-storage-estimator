@@ -5,19 +5,12 @@ export const en = {
         loading: 'Checking connection...',
         none: 'No connection',
     },
-    calibration: {
-        notCalibrated: 'Not calibrated',
-        notCalibratedHint: 'Estimates use default coefficients that have not been checked against this environment.',
-    },
     tabs: {
         newTable: 'New table',
         newRecords: 'New records',
         newColumns: 'New columns',
-        forecast: 'Forecast',
-        settings: 'Settings',
     },
-    comingSoon: 'This tab is not available yet.',
-    footer: 'Database storage only. Audit (log), files and the Dataverse Search index are not included — planned.',
+    footer: 'Database storage only. Audit (log) storage, file storage and the Dataverse Search index are not included.',
     form: {
         ownership: 'Ownership',
         ownershipUserOrTeam: 'User or team',
@@ -29,6 +22,7 @@ export const en = {
     },
     columns: {
         title: 'Columns',
+        number: 'Number',
         name: 'Name',
         type: 'Type',
         maxLength: 'Max length',
@@ -129,7 +123,92 @@ export const en = {
         comparison: (factor: string) =>
             `Actual size is ${factor} times the expected model estimate. A factor far from 1 means the model needs calibration for this table.`,
     },
+    newColumns: {
+        recordsNow: 'Records now',
+        backfill: 'Backfill, %',
+        backfillHint: 'Share of existing records you will fill in the new columns. 0 means the columns stay empty.',
+        additional: 'Additional records',
+        additionalHint: 'Also estimate records created after the columns are added.',
+        fillNote: 'Fill % applies to the additional records. For existing records the backfill share above is used.',
+        textNeedsBackfill:
+            'Text columns add nothing to existing records until values are written into them. Set Backfill, % to the share of existing records you will populate.',
+        addColumns: 'Add at least one column to see the estimate.',
+        existingHeading: (records: string) => `Growth of ${records} existing records`,
+        immediately: 'Immediately',
+        almostNothing: '≈ 0',
+        almostNothingHint: 'existing records are not rewritten yet',
+        ceiling: 'Ceiling',
+        withBackfill: (percent: string) => `With ${percent}% backfill`,
+        addedPerRecord: (size: string) => `+${size} per record`,
+        additionalHeading: (records: string) => `${records} additional records, with old and new columns`,
+        total: 'Total',
+        totalHint: 'Existing records with backfill, plus the additional records.',
+        breakdownTitle: 'One existing record',
+        fixedColumns: 'Fixed-size columns',
+        nullBitmap: 'Empty-column bitmap',
+        textValues: 'Text values, backfilled share',
+        yesNoFits: (existing: number, added: number) =>
+            `Yes/No. One bit each, packed eight to a byte. The table has ${existing} of them, which leaves spare bits in a byte it already uses, so ${added === 1 ? 'the new column fits' : `the ${added} new columns fit`} without growing the record.`,
+        yesNoGrows: (existing: number, added: number, bytes: number) =>
+            `Yes/No. One bit each, packed eight to a byte: ${existing} existing plus ${added} new need ${bytes} more ${bytes === 1 ? 'byte' : 'bytes'} per record.`,
+        lookupNote:
+            'Immediately is not zero because lookup columns get an index, and Dataverse builds it for every record as soon as the column exists.',
+    },
+    typeNotes: {
+        title: 'How these column types are stored',
+        assumption: 'This size is an assumption that calibration has not confirmed.',
+        text: 'Text. 2 bytes for every character actually written, plus 2 bytes when a value is present. An empty value takes nothing.',
+        multilineText:
+            'Multiline text. 2 bytes for every character actually written. Very long values are kept outside the record, with a 24-byte pointer left in it. An empty value takes nothing.',
+        wholeNumber: 'Whole number. 4 bytes in every record, with or without a value.',
+        bigInt: 'Big integer. 8 bytes in every record, with or without a value.',
+        decimal: 'Decimal. 13 bytes in every record, with or without a value.',
+        float: 'Float. 8 bytes in every record, with or without a value.',
+        currency:
+            'Currency. 16 bytes in every record: the amount and its copy in the base currency, 8 bytes each. The first currency column of a table also brings a currency lookup (16 bytes, indexed) and an exchange rate (13 bytes).',
+        dateTime: 'Date and time. 8 bytes in every record, with or without a value.',
+        boolean:
+            'Yes/No. One bit. These columns are packed eight to a byte, so a new one often fits into a byte the table already uses and adds nothing.',
+        choice:
+            'Choice. 4 bytes in every record: the number of the selected option. The option labels are stored once for the column, not in each record.',
+        multiChoice:
+            'Choices. Stored as text: the numbers of the selected options separated by commas, 2 bytes per character. An empty value takes nothing.',
+        lookup:
+            'Lookup. 16 bytes in every record for the reference, plus an index row of about 38 bytes per record. The index is built for all records as soon as the column exists. The name of the related record is not stored here.',
+        customer:
+            'Customer. 20 bytes in every record: the reference (16) and the type of the related table (4), plus an index row of about 42 bytes per record, built as soon as the column exists.',
+        uniqueIdentifier: 'Unique identifier. 16 bytes in every record, with or without a value.',
+        calculated: 'Calculated or formula column. The value is computed when it is read and takes no database storage.',
+        file: 'File. The content goes to file capacity, which this version does not estimate.',
+        image: 'Image. The content goes to file capacity, which this version does not estimate.',
+    },
+    cost: {
+        title: (size: string) => `What ${size} of database storage costs`,
+        option: 'Option',
+        quantity: 'To buy',
+        perMonthHeader: 'Per month',
+        perYearHeader: 'Per year',
+        perMonth: 'a month',
+        perYear: 'a year',
+        addOn: 'Capacity add-on',
+        addOnHint: (price: string) => `${price} per GB a month, sold in whole gigabytes`,
+        payAsYouGo: 'Pay-as-you-go',
+        payAsYouGoHint: (price: string) => `${price} per GB a month, billed for the exact amount`,
+        premium: 'Power Apps Premium licences',
+        premiumHint: (mb: number, price: string) => `each adds ${mb} MB to the tenant, ${price} a month`,
+        gigabytes: (count: number) => `${count.toLocaleString('en-US')} GB`,
+        licences: (count: number) => `${count.toLocaleString('en-US')} ${count === 1 ? 'licence' : 'licences'}`,
+        perApp: (count: number, mb: number) =>
+            `Power Apps per app subscription licences add ${mb} MB each: ${count.toLocaleString('en-US')} would cover this. Whether you can still buy them depends on your agreement type. Pay-as-you-go use of an app adds no capacity.`,
+        note: (asOf: string) =>
+            `You pay this only if the tenant has no spare database capacity: capacity is pooled across all environments, so check what is free in the admin center first. ` +
+            `List prices in US dollars as of ${asOf}; your agreement and region may differ. Licences make sense as a way to cover storage only if people need them anyway. This is not licensing advice.`,
+    },
     explanation: {
+        newColumns:
+            'Adding columns does not grow the table at once. Existing records take the extra space as they are updated or as the database reorganises its pages. ' +
+            'Fixed-size columns (numbers, dates, choices, lookups) use their full size in every record, even when empty. Text columns use space only where a value is stored. ' +
+            'How quickly Dataverse reaches the ceiling is not documented. Plan capacity for the ceiling, or for the backfill figure if you will populate the columns.',
         newRecords:
             'The model estimate counts row data, indexes and page overhead from the table metadata. ' +
             'The actual-size estimate divides the measured table size by its record count, so it already reflects how this table is really filled. ' +

@@ -192,7 +192,36 @@ summary:focus-visible {
 
 .column-grid th.num,
 .column-grid td.num {
-    width: 96px;
+    width: 84px;
+}
+
+/* The widest type name must fit, and a name needs room to be read. */
+.column-grid .col-type select {
+    min-width: 190px;
+}
+
+.column-grid .col-name input {
+    min-width: 130px;
+}
+
+/* In a narrow window the grid scrolls sideways instead of squeezing its fields. */
+.column-grid-scroll {
+    overflow-x: auto;
+}
+
+.column-grid th.row-number,
+.column-grid td.row-number {
+    width: 1%;
+    padding-right: 8px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.count {
+    font-variant-numeric: tabular-nums;
 }
 
 .row-actions {
@@ -474,6 +503,46 @@ summary {
     font-size: 12px;
 }
 
+.options {
+    margin-top: 20px;
+}
+
+.options .check {
+    margin-bottom: 8px;
+}
+
+.option-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 320px;
+    margin: 0 0 16px 24px;
+}
+
+.option-field-top {
+    margin-left: 0;
+}
+
+.option-field small {
+    max-width: none;
+    color: var(--text-muted);
+    font-size: 12px;
+    white-space: normal;
+}
+
+.option-field > span {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.small {
+    font-size: 12px;
+}
+
+.spaced {
+    margin-top: 20px;
+}
+
 .error-detail {
     display: block;
     margin-top: 4px;
@@ -498,6 +567,58 @@ summary {
 .card p {
     margin: 8px 0 0;
     font-size: 13px;
+}
+
+.cost-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.cost-table th {
+    padding: 4px 0;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 400;
+    text-align: left;
+}
+
+.cost-table td {
+    padding: 6px 0;
+    border-top: 1px solid var(--border);
+    vertical-align: top;
+}
+
+.cost-table th.num,
+.cost-table td.num {
+    padding-left: 12px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.cost-table small {
+    display: block;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.cost p {
+    margin-top: 8px;
+}
+
+.type-notes-title {
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+
+.type-notes ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.type-notes li + li {
+    margin-top: 4px;
 }
 
 .footer {

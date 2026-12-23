@@ -6,7 +6,7 @@ import { copyToClipboard } from '../../dataverse/host';
 import type { MappedTable, SkipReason } from '../../dataverse/mapMetadata';
 import { readSample } from '../../dataverse/sample';
 import type { SampleStop, TableSample } from '../../dataverse/sample';
-import { getRecordCount, getTableColumns, listTables } from '../../dataverse/tables';
+import { getRecordCount, getTableColumns, listTablesOnce } from '../../dataverse/tables';
 import type { RecordCount, TableInfo } from '../../dataverse/tables';
 import {
     calibrationFactor,
@@ -58,7 +58,7 @@ export function NewRecordsTab() {
 
     useEffect(() => {
         let cancelled = false;
-        listTables()
+        listTablesOnce()
             .then((data) => {
                 if (!cancelled) setTables({ status: 'ready', data });
             })

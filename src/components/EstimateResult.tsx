@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { copyToClipboard } from '../dataverse/host';
 import { formatBytes } from '../engine';
 import type { Estimate, TableEstimate } from '../engine';
@@ -9,6 +10,10 @@ interface EstimateResultProps {
     /** Show only the maximum. */
     assumeMaximum: boolean;
     explanation: string;
+    /** Further explanations shown under the main one. */
+    notes?: ReactNode;
+    /** The same explanations as plain text, for "Copy result". */
+    noteLines?: string[];
 }
 
 const t = en.result;
@@ -69,7 +74,7 @@ export function Breakdown({ estimate }: { estimate: Estimate }) {
     );
 }
 
-export function EstimateResult({ estimate, assumeMaximum, explanation }: EstimateResultProps) {
+export function EstimateResult({ estimate, assumeMaximum, explanation, notes, noteLines = [] }: EstimateResultProps) {
     const [copied, setCopied] = useState(false);
     const levels: Estimate[] = assumeMaximum
         ? [estimate.maximum]
@@ -85,6 +90,7 @@ export function EstimateResult({ estimate, assumeMaximum, explanation }: Estimat
             ),
             '',
             explanation,
+            ...noteLines,
             ...estimate.warnings.map((w) => w.message),
             en.footer,
         ];
@@ -108,6 +114,7 @@ export function EstimateResult({ estimate, assumeMaximum, explanation }: Estimat
             </div>
 
             <p className="explanation">{explanation}</p>
+            {notes}
 
             {estimate.warnings.map((warning) => (
                 <p key={warning.message} className="warning">

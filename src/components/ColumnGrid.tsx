@@ -21,12 +21,15 @@ interface ColumnGridProps {
     createRow: (template?: ColumnRow) => ColumnRow;
     /** Text columns the table has besides the rows of this grid. The primary name by default. */
     otherTextColumns?: number;
+    /** Show the Fill % column. Off where the share of filled records is set elsewhere. */
+    showFill?: boolean;
 }
 
 const TYPE_OPTIONS = Object.entries(COLUMN_TYPES) as [ColumnType, (typeof COLUMN_TYPES)[ColumnType]][];
 const t = en.columns;
 
-export function ColumnGrid({ rows, assumeMaximum, onChange, createRow, otherTextColumns = 1 }: ColumnGridProps) {
+export function ColumnGrid({ rows, assumeMaximum, onChange, createRow, otherTextColumns = 1, showFill = true }: ColumnGridProps) {
+    const fillVisible = showFill && !assumeMaximum;
     const textColumnCount = otherTextColumns + rows.filter((row) => COLUMN_TYPES[row.type].storage === 'variable').length;
     const update = (id: number, patch: Partial<ColumnRow>) =>
         onChange(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
@@ -44,18 +47,23 @@ export function ColumnGrid({ rows, assumeMaximum, onChange, createRow, otherText
 
     return (
         <div className="column-grid">
-            <div className="section-title">{t.title}</div>
+            <div className="section-title">
+                {t.title}
+                {rows.length > 0 && <span className="count"> · {rows.length}</span>}
+            </div>
             {rows.length === 0 ? (
                 <p className="muted">{t.empty}</p>
             ) : (
+                <div className="column-grid-scroll">
                 <table>
                     <thead>
                         <tr>
+                            <th className="row-number" aria-label={t.number} />
                             <th>{t.name}</th>
                             <th>{t.type}</th>
                             <th className="num">{t.maxLength}</th>
                             {!assumeMaximum && <th className="num">{t.lengthRate}</th>}
-                            {!assumeMaximum && <th className="num">{t.fillRate}</th>}
+                            {fillVisible && <th className="num">{t.fillRate}</th>}
                             <th />
                         </tr>
                     </thead>
@@ -64,11 +72,12 @@ export function ColumnGrid({ rows, assumeMaximum, onChange, createRow, otherText
                             const isText = COLUMN_TYPES[row.type].storage === 'variable';
                             // What the estimate assumes when the user leaves the field empty.
                             const preset = presetRates('expected', Number(row.maxLength) || 0, textColumnCount);
-                            const percent = (rate: number) => String(Number((rate * 100).toFixed(1)));
+                            const percent = (rate: number) => String(Math.round(rate * 100));
                             const label = row.name || t.defaultName(index + 1);
                             return (
                                 <tr key={row.id}>
-                                    <td>
+                                    <td className="row-number">{index + 1}</td>
+                                    <td className="col-name">
                                         <input
                                             type="text"
                                             value={row.name}
@@ -77,7 +86,7 @@ export function ColumnGrid({ rows, assumeMaximum, onChange, createRow, otherText
                                             onChange={(e) => update(row.id, { name: e.target.value })}
                                         />
                                     </td>
-                                    <td>
+                                    <td className="col-type">
                                         <select
                                             value={row.type}
                                             aria-label={`${t.type}: ${label}`}
@@ -124,7 +133,7 @@ export function ColumnGrid({ rows, assumeMaximum, onChange, createRow, otherText
                                             )}
                                         </td>
                                     )}
-                                    {!assumeMaximum && (
+                                    {fillVisible && (
                                         <td className="num">
                                             {isText ? (
                                                 <input
@@ -160,6 +169,7 @@ export function ColumnGrid({ rows, assumeMaximum, onChange, createRow, otherText
                         })}
                     </tbody>
                 </table>
+                </div>
             )}
             <button type="button" className="btn" onClick={() => onChange([...rows, createRow()])}>
                 + {t.add}

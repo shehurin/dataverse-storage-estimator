@@ -1,116 +1,100 @@
 # Dataverse Storage Estimator
 
-Estimate how much Dataverse database storage new tables, columns and records will use, and forecast growth and cost over time.
+A tool for [Power Platform ToolBox](https://www.powerplatformtoolbox.com) that estimates how much Dataverse **database** storage a change will take, before you make it:
 
-## Features
+- a table that does not exist yet;
+- more records in a table you already have;
+- new columns in a table you already have.
 
-- ✅ React 18 with TypeScript
-- ✅ Vite for fast development and building
-- ✅ Access to ToolBox API via `window.toolboxAPI`
-- ✅ Connection URL and access token handling
-- ✅ Event subscription and handling
-- ✅ Hot Module Replacement (HMR) for development
+For new columns it also shows what the extra storage costs per month and per year.
 
-## Structure
+This is version 0.1, an early release. See [Limitations](#limitations) before you rely on a figure.
 
-```
-pptb-dataverse-storage-estimator/
-├── src/
-│   ├── App.tsx         # Main component
-│   ├── main.tsx        # Entry point
-│   └── styles.css      # Styling
-├── dist/               # Build output
-├── index.html
-├── package.json
-├── tsconfig.json
-└── vite.config.ts
-```
+## What it does
 
-## Installation
+### New table
 
-Install dependencies:
+Describe the columns of a planned table (type, and for text the maximum length) and the number of records. The tool returns three figures: minimum, expected and maximum, with a breakdown of one record into row overhead, system columns, your columns and indexes.
 
-```bash
-npm install
-```
+### New records
 
-## Development
+Pick an existing table and enter how many records will be added. The tool shows up to three estimates side by side:
 
-**Build the tool:**
+| Estimate | Based on | When to use it |
+|---|---|---|
+| By model | Column metadata and default fill rates | Always available; the roughest of the three |
+| By sample | Metadata plus up to 1,000 real records, read to measure how full the columns are | When you cannot see table sizes in the admin center |
+| By actual size | The table size you copy from the Power Platform admin center, divided by the record count | The most accurate; needs access to the admin center |
 
-```bash
-npm run build
-```
+### New columns
 
-**Dev build with sourcemaps (watch mode):**
+Pick an existing table and list the columns you plan to add. The tool shows how much the existing records will grow:
 
-```bash
-npm run dev-watch
-```
+- **Immediately** — right after the columns are created;
+- **Ceiling** — once every record has been rewritten, with the new columns still empty;
+- **With backfill** — the ceiling plus the values you write into a share of the existing records.
 
-**Validate tool package:**
+Optionally it adds the records that will be created later, and prices the total: capacity add-on, pay-as-you-go, or the number of Power Apps Premium licences whose included capacity would cover it.
 
-```bash
-npm run validate
-```
+Every result comes with a plain-language explanation of where the bytes come from, for example why an empty lookup column costs as much as a filled one, or why a new Yes/No column can cost nothing.
 
-**Shrinkwrap package:**
+## How the estimate works
 
-```bash
-npm run finalize-package
-```
+Microsoft does not publish the formula behind the table sizes shown in the admin center. Dataverse runs on Azure SQL, so the tool models a record the way SQL Server stores a row:
 
-or;
+- fixed-size columns (numbers, dates, choices, lookups) take their full size in every record, with or without a value;
+- text takes 2 bytes per character actually stored, and nothing when empty;
+- lookup, customer, owner and status columns, and the primary name, are counted as indexed;
+- a page fill factor of 1.1 is applied on top.
 
-```bash
-npm shrinkwrap
-```
+For text, the model has to assume how many columns are filled and how long the values are. Those assumptions are the main source of error, which is why the sample and actual-size estimates exist.
 
-**Publish new version:**
+## Accuracy
 
-```bash
-npm run publish-package
-```
+The model was checked against the table sizes reported by the admin center for ten tables of one production environment, the largest with 24 million records.
 
-_Further tool development documentation is available @ https://docs.powerplatformtoolbox.com/tool-development_
+- **By model**: in the last check, on six tables, the actual size was between 0.5 and 1.2 times the expected estimate. Treat a model estimate as correct to within a factor of two.
+- **By sample**: for three custom tables the estimate was within 4 % of the actual size. For one wide custom table the actual size was 17 % higher, and for the `contact` and `account` tables about 40 % higher.
+- **By actual size** is a measurement, not a model.
 
-## Usage in ToolBox
+One environment is a small basis. Results in yours may differ.
 
-1. Build the tool using `npm run build`
-2. Install the tool in ToolBox
-3. Load and use the tool from the ToolBox interface
+## Limitations
 
-## API Usage
+- Database storage only. Audit (log) storage, file storage (file and image columns, attachments) and the Dataverse Search index are not estimated.
+- Activity tables (`email`, `task`, `phonecall`, `appointment` and others) keep their data in several database tables, and the admin center reports each separately. The tool warns when you pick one.
+- Some system tables, such as `principalobjectaccess`, carry indexes that metadata does not describe. For that table the model was about eight times too low. The tool warns when you pick one.
+- Large, heavily used tables can have more indexes than the model counts, so their real size can be noticeably higher than the model or sample estimate.
+- "Immediately" in the New columns tab follows from how SQL Server adds a column and builds an index. It has not been measured on Dataverse.
+- Prices are US list prices as of December 2026 and cannot be changed in the tool yet. Your agreement and region may differ. The cost block is not licensing advice.
+- The record count of tables with more than 50,000 records comes from Dataverse statistics, which can be up to 24 hours old. You can correct the number by hand.
 
-The tool demonstrates various ToolBox API features:
+## What the tool reads, and what it does not do
 
-### Getting Connection Context
+The tool is read-only. It never creates, changes or deletes anything in your environment.
 
-```typescript
-const context = await window.toolboxAPI.getToolContext();
-console.log(context.connectionUrl);
-console.log(context.accessToken);
-```
+It reads:
 
-### Showing Notifications
+- the list of tables and the column metadata of the table you pick;
+- the record count of that table;
+- only when you press **Analyze sample** and confirm: up to 1,000 records of that table, to count how often each column has a value and how long the text is. The values are counted and dropped; they are not stored, shown or sent anywhere.
 
-```typescript
-await window.toolboxAPI.showNotification({
-    title: 'Success',
-    body: 'Operation completed',
-    type: 'success',
-});
-```
+Nothing leaves your machine. The tool makes no requests other than to your Dataverse environment through Power Platform ToolBox, and it collects no telemetry.
 
-### Subscribing to Events
+## Requirements
 
-```typescript
-window.toolboxAPI.onToolboxEvent((event, payload) => {
-    console.log('Event:', payload.event);
-    console.log('Data:', payload.data);
-});
-```
+- Power Platform ToolBox. Developed and tested with version 1.2.9.
+- A connection to a Dataverse environment for the New records and New columns tabs. The New table tab works without one.
+- Read access to the tables you want to estimate.
+
+## Feedback
+
+Report problems and ideas in [GitHub issues](https://github.com/shehurin/dataverse-storage-estimator/issues). A comparison of the tool's estimate with the size your admin center reports is especially useful.
+
+## AI Assistance
+
+The tests and documentation were written with an AI coding assistant (Anthropic Claude), working to the author's requirements and under the author's review.
 
 ## License
 
-MIT
+[MIT](https://github.com/shehurin/dataverse-storage-estimator/blob/master/LICENSE)
