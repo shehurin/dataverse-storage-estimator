@@ -1,0 +1,57 @@
+import type { ColumnType, EstimateLevel, Ownership } from '../config';
+
+/** A column the user plans to create. */
+export interface ColumnInput {
+    name: string;
+    type: ColumnType;
+    /** Maximum length in characters. Text types only; falls back to the type default. */
+    maxLength?: number;
+    /** Share of records where the column has a value, 0..1. Overrides the "expected" default. */
+    fillRate?: number;
+    /** Average length as a share of the maximum, 0..1. Overrides the "expected" default. */
+    lengthRate?: number;
+}
+
+export interface NewTableInput {
+    ownership: Ownership;
+    /** Maximum length of the primary name column, in characters. */
+    primaryNameMaxLength?: number;
+    columns: ColumnInput[];
+    records: number;
+    /** Correction factor from calibration. 1 when the environment is not calibrated. */
+    calibrationFactor?: number;
+}
+
+/** What one record is made of, in bytes. */
+export interface RecordBreakdown {
+    rowOverhead: number;
+    systemColumns: number;
+    customColumns: number;
+    /** Sum of the three above: the data row. */
+    row: number;
+    indexes: number;
+    pageFillFactor: number;
+    calibrationFactor: number;
+}
+
+export interface Estimate {
+    level: EstimateLevel;
+    bytesPerRecord: number;
+    totalBytes: number;
+    breakdown: RecordBreakdown;
+}
+
+export type WarningCode = 'rowExceedsPage' | 'notStoredInDatabase' | 'hypothesisSize';
+
+export interface EstimateWarning {
+    code: WarningCode;
+    message: string;
+}
+
+export interface TableEstimate {
+    records: number;
+    minimum: Estimate;
+    expected: Estimate;
+    maximum: Estimate;
+    warnings: EstimateWarning[];
+}

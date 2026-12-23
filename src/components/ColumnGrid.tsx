@@ -1,0 +1,163 @@
+import { COLUMN_TYPES, LEVEL_DEFAULTS } from '../config';
+import type { ColumnType } from '../config';
+import { en } from '../i18n/en';
+
+/** One row of the grid. Numbers stay as typed text so a field can be empty while editing. */
+export interface ColumnRow {
+    id: number;
+    name: string;
+    type: ColumnType;
+    maxLength: string;
+    lengthPct: string;
+    fillPct: string;
+}
+
+interface ColumnGridProps {
+    rows: ColumnRow[];
+    /** Hides the fill and length inputs. */
+    assumeMaximum: boolean;
+    onChange: (rows: ColumnRow[]) => void;
+    /** Creates a row with a fresh id. */
+    createRow: (template?: ColumnRow) => ColumnRow;
+}
+
+const TYPE_OPTIONS = Object.entries(COLUMN_TYPES) as [ColumnType, (typeof COLUMN_TYPES)[ColumnType]][];
+const t = en.columns;
+
+export function ColumnGrid({ rows, assumeMaximum, onChange, createRow }: ColumnGridProps) {
+    const update = (id: number, patch: Partial<ColumnRow>) =>
+        onChange(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+
+    const changeType = (row: ColumnRow, type: ColumnType) => {
+        const spec = COLUMN_TYPES[type];
+        update(row.id, { type, maxLength: spec.defaultMaxLength === undefined ? '' : String(spec.defaultMaxLength) });
+    };
+
+    const duplicate = (row: ColumnRow) => {
+        const index = rows.indexOf(row);
+        const copy = createRow(row);
+        onChange([...rows.slice(0, index + 1), copy, ...rows.slice(index + 1)]);
+    };
+
+    return (
+        <div className="column-grid">
+            <div className="section-title">{t.title}</div>
+            {rows.length === 0 ? (
+                <p className="muted">{t.empty}</p>
+            ) : (
+                <table>
+                    <thead>
+                        <tr>
+                            <th>{t.name}</th>
+                            <th>{t.type}</th>
+                            <th className="num">{t.maxLength}</th>
+                            {!assumeMaximum && <th className="num">{t.lengthRate}</th>}
+                            {!assumeMaximum && <th className="num">{t.fillRate}</th>}
+                            <th />
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map((row, index) => {
+                            const isText = COLUMN_TYPES[row.type].storage === 'variable';
+                            const label = row.name || t.defaultName(index + 1);
+                            return (
+                                <tr key={row.id}>
+                                    <td>
+                                        <input
+                                            type="text"
+                                            value={row.name}
+                                            placeholder={t.defaultName(index + 1)}
+                                            aria-label={`${t.name}: ${label}`}
+                                            onChange={(e) => update(row.id, { name: e.target.value })}
+                                        />
+                                    </td>
+                                    <td>
+                                        <select
+                                            value={row.type}
+                                            aria-label={`${t.type}: ${label}`}
+                                            onChange={(e) => changeType(row, e.target.value as ColumnType)}
+                                        >
+                                            {TYPE_OPTIONS.map(([type, spec]) => (
+                                                <option key={type} value={type}>
+                                                    {spec.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </td>
+                                    <td className="num">
+                                        {isText ? (
+                                            <input
+                                                type="number"
+                                                min={1}
+                                                value={row.maxLength}
+                                                aria-label={`${t.maxLength}: ${label}`}
+                                                onChange={(e) => update(row.id, { maxLength: e.target.value })}
+                                            />
+                                        ) : (
+                                            <span className="muted" title={t.notApplicable}>
+                                                —
+                                            </span>
+                                        )}
+                                    </td>
+                                    {!assumeMaximum && (
+                                        <td className="num">
+                                            {isText ? (
+                                                <input
+                                                    type="number"
+                                                    min={0}
+                                                    max={100}
+                                                    value={row.lengthPct}
+                                                    placeholder={String(LEVEL_DEFAULTS.expected.lengthRate * 100)}
+                                                    aria-label={`${t.lengthRate}: ${label}`}
+                                                    onChange={(e) => update(row.id, { lengthPct: e.target.value })}
+                                                />
+                                            ) : (
+                                                <span className="muted" title={t.notApplicable}>
+                                                    —
+                                                </span>
+                                            )}
+                                        </td>
+                                    )}
+                                    {!assumeMaximum && (
+                                        <td className="num">
+                                            {isText ? (
+                                                <input
+                                                    type="number"
+                                                    min={0}
+                                                    max={100}
+                                                    value={row.fillPct}
+                                                    placeholder={String(LEVEL_DEFAULTS.expected.fillRate * 100)}
+                                                    aria-label={`${t.fillRate}: ${label}`}
+                                                    onChange={(e) => update(row.id, { fillPct: e.target.value })}
+                                                />
+                                            ) : (
+                                                <span className="muted" title={t.notApplicable}>
+                                                    —
+                                                </span>
+                                            )}
+                                        </td>
+                                    )}
+                                    <td className="row-actions">
+                                        <button type="button" className="link" onClick={() => duplicate(row)}>
+                                            {t.duplicate}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="link"
+                                            onClick={() => onChange(rows.filter((r) => r.id !== row.id))}
+                                        >
+                                            {t.remove}
+                                        </button>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            )}
+            <button type="button" className="btn" onClick={() => onChange([...rows, createRow()])}>
+                + {t.add}
+            </button>
+        </div>
+    );
+}

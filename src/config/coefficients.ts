@@ -1,0 +1,45 @@
+/**
+ * Coefficients of the storage model. All of them are starting values
+ * that calibration against real tables is expected to adjust.
+ */
+
+/** SQL Server row overhead, in bytes. */
+export const ROW_OVERHEAD = {
+    /** Row header. */
+    header: 4,
+    /** Column count. */
+    columnCount: 2,
+    /** Count of variable-length columns; present when the row has any. */
+    variableCount: 2,
+    /** Offset entry per stored variable-length value. */
+    variableOffset: 2,
+    /** Entry in the page slot array. */
+    slot: 2,
+} as const;
+
+/** Values above this size leave the row; a pointer stays behind. */
+export const LOB = {
+    inRowLimitBytes: 8000,
+    pointerBytes: 24,
+} as const;
+
+/** SQL Server cannot keep more than this many bytes of a row on one page. */
+export const MAX_IN_ROW_BYTES = 8060;
+
+/** Each index row repeats the primary key (16) and has its own overhead. Hypothesis. */
+export const INDEX_ROW = {
+    primaryKeyBytes: 16,
+    overheadBytes: 6,
+} as const;
+
+/** Pages are not filled completely. Hypothesis. */
+export const PAGE_FILL_FACTOR = 1.1;
+
+/** Fill rate and average text length per estimate level, as fractions. Hypotheses. */
+export const LEVEL_DEFAULTS = {
+    minimum: { fillRate: 0.3, lengthRate: 0.1 },
+    expected: { fillRate: 0.7, lengthRate: 0.3 },
+    maximum: { fillRate: 1, lengthRate: 1 },
+} as const;
+
+export type EstimateLevel = keyof typeof LEVEL_DEFAULTS;
