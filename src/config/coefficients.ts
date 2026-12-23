@@ -35,32 +35,55 @@ export const INDEX_ROW = {
 /** Pages are not filled completely. Hypothesis. */
 export const PAGE_FILL_FACTOR = 1.1;
 
-/** Fill rate and average text length per estimate level, as fractions. Hypotheses. */
+/** Average text length per estimate level, as a share of the maximum length. Hypotheses. */
 export const LEVEL_DEFAULTS = {
-    minimum: { fillRate: 0.3, lengthRate: 0.1 },
-    expected: { fillRate: 0.7, lengthRate: 0.3 },
-    maximum: { fillRate: 1, lengthRate: 1 },
+    minimum: { lengthRate: 0.1 },
+    expected: { lengthRate: 0.3 },
+    maximum: { lengthRate: 1 },
 } as const;
 
 export type EstimateLevel = keyof typeof LEVEL_DEFAULTS;
 
 /**
- * Long text needs its own defaults: nobody fills a 100,000-character column to 30 %.
- * The average length is capped in characters, and long columns are filled less often. Hypotheses.
+ * Defaults for text columns. Hypotheses, fitted on three real tables (contact, account, activityparty)
+ * and still to be confirmed on tables that were not part of the fit.
+ *
+ * Fill rate depends on how wide the table is: a narrow table has nearly all of its text columns filled,
+ * a wide one leaves most of them empty. The expected number of filled text columns is
+ * `filledBase + filledShare x n`, never more than `n`.
+ *
+ * The average length is capped in characters: real names and codes are short whatever the maximum is,
+ * and nobody fills a 100,000-character column to 30 %. Long columns are also filled less often.
  */
 export const TEXT_DEFAULTS = {
     /** A column longer than this many characters counts as long text. */
     longTextThreshold: 1000,
-    minimum: { maxAverageChars: 50, longTextFillRate: 0.1 },
-    expected: { maxAverageChars: 200, longTextFillRate: 0.3 },
+    /** `maxAverageChars`: cap for single-line text; `maxAverageCharsMultiline`: cap for multiline text. */
+    minimum: { maxAverageChars: 20, maxAverageCharsMultiline: 50, longTextFillRate: 0.1, filledBase: 2, filledShare: 0.1 },
+    expected: { maxAverageChars: 50, maxAverageCharsMultiline: 200, longTextFillRate: 0.3, filledBase: 5, filledShare: 0.2 },
 } as const;
 
-/** Default fill rate and length rate of a text column with the given maximum length. */
-export function presetRates(level: EstimateLevel, maxLength: number): { fillRate: number; lengthRate: number } {
+/**
+ * Default fill rate and length rate of a text column.
+ * @param maxLength maximum length of the column, in characters
+ * @param textColumnCount number of text columns in the whole table, this one included
+ * @param multiline multiline text holds longer values than a single-line column of the same maximum length
+ */
+export function presetRates(
+    level: EstimateLevel,
+    maxLength: number,
+    textColumnCount = 1,
+    multiline = false,
+): { fillRate: number; lengthRate: number } {
     if (level === 'maximum') return { fillRate: 1, lengthRate: 1 };
-    const base = LEVEL_DEFAULTS[level];
     const text = TEXT_DEFAULTS[level];
-    const lengthRate = maxLength > 0 ? Math.min(base.lengthRate, text.maxAverageChars / maxLength) : base.lengthRate;
-    const fillRate = maxLength > TEXT_DEFAULTS.longTextThreshold ? text.longTextFillRate : base.fillRate;
+    const baseLength = LEVEL_DEFAULTS[level].lengthRate;
+    const cap = multiline ? text.maxAverageCharsMultiline : text.maxAverageChars;
+    const lengthRate = maxLength > 0 ? Math.min(baseLength, cap / maxLength) : baseLength;
+
+    const count = Math.max(1, textColumnCount);
+    const widthFillRate = Math.min(count, text.filledBase + text.filledShare * count) / count;
+    const fillRate =
+        maxLength > TEXT_DEFAULTS.longTextThreshold ? Math.min(widthFillRate, text.longTextFillRate) : widthFillRate;
     return { fillRate, lengthRate };
 }

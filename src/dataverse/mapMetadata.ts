@@ -13,6 +13,7 @@ export interface RawAttribute {
     /** 0 simple, 1 calculated, 2 rollup, 3 formula. */
     SourceType?: number | null;
     MaxLength?: number | null;
+    IsValidForRead?: boolean | null;
 }
 
 export type SkipReason = 'companion' | 'logical' | 'calculated' | 'fileStorage' | 'notStored';
@@ -64,6 +65,7 @@ export function mapAttributes(attributes: RawAttribute[]): MappedTable {
         const type = attribute.AttributeType ?? '';
         const typeName = attribute.AttributeTypeName?.Value ?? '';
         const isCustom = attribute.IsCustomAttribute === true;
+        const notReadable = attribute.IsValidForRead === false ? true : undefined;
         const skip = (reason: SkipReason) => result.skipped.push({ name, reason });
         if (attribute.IsPrimaryId === true && !attribute.AttributeOf) result.primaryIdName = name;
 
@@ -85,7 +87,7 @@ export function mapAttributes(attributes: RawAttribute[]): MappedTable {
 
         if (type === 'Virtual') {
             if (typeName === 'MultiSelectPicklistType') {
-                result.columns.push({ name, storage: 'variable', maxLength: MULTI_SELECT_MAX_LENGTH, isCustom });
+                result.columns.push({ name, storage: 'variable', maxLength: MULTI_SELECT_MAX_LENGTH, isCustom, notReadable });
             } else if (typeName === 'FileType' || typeName === 'ImageType') {
                 result.hasFileColumns = true;
                 skip('fileStorage');
@@ -101,15 +103,17 @@ export function mapAttributes(attributes: RawAttribute[]): MappedTable {
                 name,
                 storage: 'variable',
                 maxLength: attribute.MaxLength ?? 0,
+                multiline: type === 'Memo',
                 indexed: isPrimaryName,
                 alwaysFilled: isPrimaryName,
                 isCustom,
+                notReadable,
             });
             continue;
         }
 
         if (type === 'Boolean') {
-            result.columns.push({ name, storage: 'bit', isCustom });
+            result.columns.push({ name, storage: 'bit', isCustom, notReadable });
             continue;
         }
 
@@ -125,6 +129,7 @@ export function mapAttributes(attributes: RawAttribute[]): MappedTable {
             bytes,
             indexed: INDEXED_TYPES.has(type) && attribute.IsPrimaryId !== true,
             isCustom,
+            notReadable,
         });
     }
 

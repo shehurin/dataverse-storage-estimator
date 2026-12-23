@@ -18,7 +18,7 @@ function bytes(value: number): string {
     return `${value.toFixed(1)} B`;
 }
 
-function Breakdown({ estimate }: { estimate: Estimate }) {
+export function Breakdown({ estimate }: { estimate: Estimate }) {
     const b = estimate.breakdown;
     return (
         <table className="breakdown">
@@ -39,6 +39,14 @@ function Breakdown({ estimate }: { estimate: Estimate }) {
                 <tr className="subtotal">
                     <td>{t.row}</td>
                     <td className="num">{bytes(b.row)}</td>
+                </tr>
+                <tr className="detail">
+                    <td>{t.fixedBytes}</td>
+                    <td className="num">{bytes(b.fixedBytes)}</td>
+                </tr>
+                <tr className="detail">
+                    <td>{t.textBytes}</td>
+                    <td className="num">{bytes(b.textBytes)}</td>
                 </tr>
                 <tr>
                     <td>{t.indexes}</td>

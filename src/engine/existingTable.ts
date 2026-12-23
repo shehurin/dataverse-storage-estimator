@@ -3,17 +3,25 @@ import type { EstimateLevel } from '../config';
 import { rowOverheadBytes, sizePhysicalColumns } from './rowSize';
 import type { Estimate, EstimateWarning, ExistingTableInput, TableEstimate } from './types';
 
-function estimateLevel(input: ExistingTableInput, level: EstimateLevel): Estimate {
+/** One level of the estimate for a table described by its stored columns. */
+export function estimateExistingLevel(input: ExistingTableInput, level: EstimateLevel): Estimate {
+    const compress = input.emptyFixedTakesNoSpace === true;
+    // Parts of the table are sized with the text column count of the whole table.
+    const textColumns = input.columns.filter((column) => column.storage === 'variable').length;
     const system = sizePhysicalColumns(
         input.columns.filter((column) => !column.isCustom),
         level,
+        textColumns,
+        compress,
     );
     const custom = sizePhysicalColumns(
         input.columns.filter((column) => column.isCustom),
         level,
+        textColumns,
+        compress,
     );
     // Yes/No columns share bytes across the whole row, so size the row as one set.
-    const all = sizePhysicalColumns(input.columns, level);
+    const all = sizePhysicalColumns(input.columns, level, textColumns, compress);
 
     const rowOverhead = rowOverheadBytes(all.physicalColumns, all.variableColumns, all.storedVariableValues);
     const customColumns = custom.fixed + custom.variable;
@@ -34,6 +42,8 @@ function estimateLevel(input: ExistingTableInput, level: EstimateLevel): Estimat
             systemColumns,
             customColumns,
             row,
+            fixedBytes: all.fixed,
+            textBytes: all.variable,
             indexes,
             pageFillFactor: PAGE_FILL_FACTOR,
             calibrationFactor,
@@ -43,9 +53,9 @@ function estimateLevel(input: ExistingTableInput, level: EstimateLevel): Estimat
 
 /** Estimates the database storage of records in a table described by its stored columns. */
 export function estimateExistingTable(input: ExistingTableInput): TableEstimate {
-    const minimum = estimateLevel(input, 'minimum');
-    const expected = estimateLevel(input, 'expected');
-    const maximum = estimateLevel(input, 'maximum');
+    const minimum = estimateExistingLevel(input, 'minimum');
+    const expected = estimateExistingLevel(input, 'expected');
+    const maximum = estimateExistingLevel(input, 'maximum');
 
     const warnings: EstimateWarning[] = [];
     if (maximum.breakdown.row > MAX_IN_ROW_BYTES) {

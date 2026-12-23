@@ -33,10 +33,14 @@ export interface PhysicalColumn {
     bytes?: number;
     /** Maximum length in characters. `variable` storage only. */
     maxLength?: number;
+    /** Multiline text. `variable` storage only. */
+    multiline?: boolean;
     /** Dataverse keeps an index on this column. */
     indexed?: boolean;
     /** Counted under "your columns" in the breakdown; otherwise under "system columns". */
     isCustom?: boolean;
+    /** Stored, but Dataverse does not return it in queries, so a sample cannot measure it. */
+    notReadable?: boolean;
     /** The value is always present (primary name), so only its length varies. */
     alwaysFilled?: boolean;
     fillRate?: number;
@@ -49,6 +53,11 @@ export interface ExistingTableInput {
     /** Number of records to estimate. */
     records: number;
     calibrationFactor?: number;
+    /**
+     * Count a fixed-size column only for the share of records where it has a value.
+     * Models a database that compresses empty values. Needs `fillRate` on fixed-size columns.
+     */
+    emptyFixedTakesNoSpace?: boolean;
 }
 
 /** What one record is made of, in bytes. */
@@ -58,6 +67,10 @@ export interface RecordBreakdown {
     customColumns: number;
     /** Sum of the three above: the data row. */
     row: number;
+    /** The same columns split another way: bytes of fixed-size columns, system and custom together. */
+    fixedBytes: number;
+    /** Bytes of text values, system and custom together. */
+    textBytes: number;
     indexes: number;
     pageFillFactor: number;
     calibrationFactor: number;

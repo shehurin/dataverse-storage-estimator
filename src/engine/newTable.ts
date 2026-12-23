@@ -7,7 +7,7 @@ import {
     presetRates,
 } from '../config';
 import type { EstimateLevel } from '../config';
-import { indexRowBytes, rowOverheadBytes, sizeColumns, textValueBytes } from './rowSize';
+import { expandColumns, indexRowBytes, rowOverheadBytes, sizeColumns, textValueBytes } from './rowSize';
 import type { Estimate, EstimateWarning, NewTableInput, TableEstimate } from './types';
 
 function estimateLevel(input: NewTableInput, level: EstimateLevel): Estimate {
@@ -22,7 +22,9 @@ function estimateLevel(input: NewTableInput, level: EstimateLevel): Estimate {
     const nameLengthRate = presetRates(level, nameMaxLength).lengthRate;
     const nameBytes = textValueBytes(nameMaxLength, nameLengthRate);
 
-    const custom = sizeColumns(input.columns, level);
+    // The fill rate of text depends on how many text columns the table has; the primary name is one of them.
+    const customTextColumns = expandColumns(input.columns).filter((column) => column.storage === 'variable').length;
+    const custom = sizeColumns(input.columns, level, customTextColumns + 1);
 
     const physicalColumns = system.length + 1 + custom.physicalColumns;
     const variableColumns = 1 + custom.variableColumns;
@@ -49,6 +51,8 @@ function estimateLevel(input: NewTableInput, level: EstimateLevel): Estimate {
             systemColumns,
             customColumns,
             row,
+            fixedBytes: systemFixed + custom.fixed,
+            textBytes: nameBytes + custom.variable,
             indexes,
             pageFillFactor: PAGE_FILL_FACTOR,
             calibrationFactor,

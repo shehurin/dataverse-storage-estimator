@@ -304,16 +304,32 @@ summary {
     font-variant-numeric: tabular-nums;
 }
 
+.breakdown .detail td {
+    color: var(--text-muted);
+}
+
+.breakdown .detail td:first-child {
+    padding-left: 16px;
+}
+
 .breakdown .subtotal td {
     border-top: 1px solid var(--border);
     font-weight: 600;
 }
 
 .approaches {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
-    align-items: start;
+    align-items: flex-start;
+}
+
+.approach-column {
+    display: flex;
+    flex: 1 1 200px;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
 }
 
 .card-title {
@@ -456,6 +472,27 @@ summary {
 .inline-field > span {
     color: var(--text-muted);
     font-size: 12px;
+}
+
+.error-detail {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.button-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.button-row .link {
+    margin-top: 12px;
+}
+
+.card .btn {
+    margin-top: 8px;
 }
 
 .card p {

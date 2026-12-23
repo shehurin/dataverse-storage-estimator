@@ -4,7 +4,16 @@ import type { MappedTable, RawAttribute } from './mapMetadata';
 export interface TableInfo {
     logicalName: string;
     displayName: string;
+    /**
+     * Why the model does not fit this table, if it does not:
+     * `activity` - the data is split across several database tables;
+     * `internal` - a system table whose indexes are not visible in metadata.
+     */
+    caution?: 'activity' | 'internal';
 }
+
+/** System tables known to carry heavy indexes that metadata does not describe. */
+const INTERNAL_TABLES = new Set(['principalobjectaccess', 'activityparty', 'activitypointer']);
 
 interface Label {
     UserLocalizedLabel?: { Label?: string } | null;
@@ -23,13 +32,24 @@ function labelOf(label: Label | null | undefined, fallback: string): string {
 
 /** All tables of the connected environment, sorted by display name. */
 export async function listTables(): Promise<TableInfo[]> {
-    const response = await dataverse().getAllEntitiesMetadata(['LogicalName', 'DisplayName']);
-    const entities = response.value as unknown as { LogicalName?: string; DisplayName?: Label }[];
+    const response = await dataverse().getAllEntitiesMetadata(['LogicalName', 'DisplayName', 'IsActivity', 'IsIntersect']);
+    const entities = response.value as unknown as {
+        LogicalName?: string;
+        DisplayName?: Label;
+        IsActivity?: boolean | null;
+        IsIntersect?: boolean | null;
+    }[];
     return entities
         .filter((entity) => entity.LogicalName)
         .map((entity) => {
             const logicalName = entity.LogicalName as string;
-            return { logicalName, displayName: labelOf(entity.DisplayName, logicalName) };
+            const caution: TableInfo['caution'] =
+                INTERNAL_TABLES.has(logicalName) || entity.IsIntersect === true
+                    ? 'internal'
+                    : entity.IsActivity === true
+                      ? 'activity'
+                      : undefined;
+            return { logicalName, displayName: labelOf(entity.DisplayName, logicalName), caution };
         })
         .sort((a, b) => a.displayName.localeCompare(b.displayName));
 }

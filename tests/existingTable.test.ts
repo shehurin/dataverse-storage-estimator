@@ -50,6 +50,14 @@ describe('mapAttributes', () => {
         expect(mapped.hasFileColumns).toBe(true);
     });
 
+    it('flags stored columns that queries cannot read, so a sample leaves them out', () => {
+        const table = mapAttributes([
+            { LogicalName: 'new_secret', AttributeType: 'Integer', IsValidForRead: false },
+            { LogicalName: 'new_open', AttributeType: 'Integer' },
+        ]);
+        expect(table.columns.map((c) => c.notReadable === true)).toEqual([true, false]);
+    });
+
     it('remembers the primary key column', () => {
         expect(mapped.primaryIdName).toBe('new_itemid');
     });
@@ -77,20 +85,23 @@ describe('estimateExistingTable', () => {
         expect(b.customColumns).toBe(205);
         expect(b.systemColumns).toBe(240);
         expect(b.row).toBe(460);
+        expect(b.fixedBytes).toBe(45);
+        expect(b.textBytes).toBe(400);
         expect(b.indexes).toBe(290);
         expect(result.maximum.bytesPerRecord).toBeCloseTo(825, 6);
         expect(result.maximum.totalBytes).toBeCloseTo(825_000, 3);
     });
 
     it('expected: the primary name is always filled, other text follows the defaults', () => {
-        // name: 1 x (100 x 0.3 x 2) = 60; tags: 0.7 x 60 = 42 -> 102
-        // overhead: 4 + 2 + 1 + (2 + 2 x 1.7) + 2 = 14.4
-        // row: 14.4 + 45 + 102 = 161.4
+        // 2 text columns in the table, so both are expected to be filled
+        // name: 100 x 0.3 x 2 = 60; tags: 60 -> 120
+        // overhead: 4 + 2 + 1 + (2 + 2 x 2) + 2 = 15
+        // row: 15 + 45 + 120 = 180
         // indexes: 42 + 26 + (60 + 22) = 150
-        // per record: (161.4 + 150) x 1.1 = 342.54
-        expect(result.expected.breakdown.row).toBeCloseTo(161.4, 6);
+        // per record: (180 + 150) x 1.1 = 363
+        expect(result.expected.breakdown.row).toBeCloseTo(180, 6);
         expect(result.expected.breakdown.indexes).toBeCloseTo(150, 6);
-        expect(result.expected.bytesPerRecord).toBeCloseTo(342.54, 6);
+        expect(result.expected.bytesPerRecord).toBeCloseTo(363, 6);
     });
 });
 

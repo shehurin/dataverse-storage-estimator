@@ -33,11 +33,12 @@ function clampRate(value: number): number {
 
 /** Fill rate and length rate of a text column at a given level. */
 export function ratesFor(
-    column: Pick<PhysicalColumn, 'fillRate' | 'lengthRate' | 'alwaysFilled' | 'maxLength'>,
+    column: Pick<PhysicalColumn, 'fillRate' | 'lengthRate' | 'alwaysFilled' | 'maxLength' | 'multiline'>,
     level: EstimateLevel,
+    textColumnCount = 1,
 ): { fillRate: number; lengthRate: number } {
     if (level === 'maximum') return { fillRate: 1, lengthRate: 1 };
-    const preset = presetRates(level, column.maxLength ?? 0);
+    const preset = presetRates(level, column.maxLength ?? 0, textColumnCount, column.multiline);
 
     const fill = column.fillRate === undefined ? undefined : clampRate(column.fillRate);
     const length = column.lengthRate === undefined ? undefined : clampRate(column.lengthRate);
@@ -93,6 +94,7 @@ export function expandColumns(columns: ColumnInput[]): PhysicalColumn[] {
                     name: column.name,
                     storage: 'variable',
                     maxLength: column.maxLength ?? spec.defaultMaxLength ?? 0,
+                    multiline: column.type === 'multilineText',
                     fillRate: column.fillRate,
                     lengthRate: column.lengthRate,
                     isCustom: true,
@@ -125,8 +127,19 @@ export function expandColumns(columns: ColumnInput[]): PhysicalColumn[] {
     return physical;
 }
 
-/** Size of physical columns in one record at a given level. */
-export function sizePhysicalColumns(columns: PhysicalColumn[], level: EstimateLevel): ColumnsSize {
+/**
+ * Size of physical columns in one record at a given level.
+ * @param textColumnCount number of text columns in the whole table. Pass it when `columns`
+ * is only a part of the table; by default the text columns of `columns` are counted.
+ * @param emptyFixedTakesNoSpace count a fixed-size column only for the share of records where it has a value
+ */
+export function sizePhysicalColumns(
+    columns: PhysicalColumn[],
+    level: EstimateLevel,
+    textColumnCount?: number,
+    emptyFixedTakesNoSpace = false,
+): ColumnsSize {
+    const textCount = textColumnCount ?? columns.filter((column) => column.storage === 'variable').length;
     const size: ColumnsSize = {
         fixed: 0,
         variable: 0,
@@ -141,12 +154,14 @@ export function sizePhysicalColumns(columns: PhysicalColumn[], level: EstimateLe
         switch (column.storage) {
             case 'fixed': {
                 const bytes = column.bytes ?? 0;
-                size.fixed += bytes;
+                const share = emptyFixedTakesNoSpace && column.fillRate !== undefined ? clampRate(column.fillRate) : 1;
+                size.fixed += bytes * share;
+                // An index keeps a row for every record, empty or not.
                 if (column.indexed) size.indexes += indexRowBytes(bytes);
                 break;
             }
             case 'variable': {
-                const { fillRate, lengthRate } = ratesFor(column, level);
+                const { fillRate, lengthRate } = ratesFor(column, level, textCount);
                 const valueBytes = textValueBytes(column.maxLength ?? 0, lengthRate);
                 size.variable += fillRate * valueBytes;
                 size.storedVariableValues += fillRate;
@@ -165,8 +180,8 @@ export function sizePhysicalColumns(columns: PhysicalColumn[], level: EstimateLe
 }
 
 /** Size of planned columns in one record at a given level. */
-export function sizeColumns(columns: ColumnInput[], level: EstimateLevel): ColumnsSize {
-    return sizePhysicalColumns(expandColumns(columns), level);
+export function sizeColumns(columns: ColumnInput[], level: EstimateLevel, textColumnCount?: number): ColumnsSize {
+    return sizePhysicalColumns(expandColumns(columns), level, textColumnCount);
 }
 
 /** SQL Server overhead of one data row. */

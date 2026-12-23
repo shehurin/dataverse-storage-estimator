@@ -19,12 +19,15 @@ interface ColumnGridProps {
     onChange: (rows: ColumnRow[]) => void;
     /** Creates a row with a fresh id. */
     createRow: (template?: ColumnRow) => ColumnRow;
+    /** Text columns the table has besides the rows of this grid. The primary name by default. */
+    otherTextColumns?: number;
 }
 
 const TYPE_OPTIONS = Object.entries(COLUMN_TYPES) as [ColumnType, (typeof COLUMN_TYPES)[ColumnType]][];
 const t = en.columns;
 
-export function ColumnGrid({ rows, assumeMaximum, onChange, createRow }: ColumnGridProps) {
+export function ColumnGrid({ rows, assumeMaximum, onChange, createRow, otherTextColumns = 1 }: ColumnGridProps) {
+    const textColumnCount = otherTextColumns + rows.filter((row) => COLUMN_TYPES[row.type].storage === 'variable').length;
     const update = (id: number, patch: Partial<ColumnRow>) =>
         onChange(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
 
@@ -60,7 +63,7 @@ export function ColumnGrid({ rows, assumeMaximum, onChange, createRow }: ColumnG
                         {rows.map((row, index) => {
                             const isText = COLUMN_TYPES[row.type].storage === 'variable';
                             // What the estimate assumes when the user leaves the field empty.
-                            const preset = presetRates('expected', Number(row.maxLength) || 0);
+                            const preset = presetRates('expected', Number(row.maxLength) || 0, textColumnCount);
                             const percent = (rate: number) => String(Number((rate * 100).toFixed(1)));
                             const label = row.name || t.defaultName(index + 1);
                             return (

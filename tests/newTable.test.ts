@@ -76,16 +76,17 @@ describe('estimateNewTable: text columns', () => {
             records: 1,
         });
         // name: 100 x 0.3 x 2 = 60 bytes, always filled
-        // text: 0.7 x (200 x 0.3 x 2) = 84 bytes
-        // overhead: 4 + 2 + ceil(19/8)=3 + (2 + 2 x 1.7) + 2 = 16.4
-        // row: 16.4 + (168 + 60) + 84 = 328.4
+        // the table has 2 text columns, so both are expected to be filled (5 + 0.2 x 2 > 2)
+        // text: 30 % of 200 would be 60 chars, capped at 50 chars for single-line text -> 50 x 2 = 100 bytes
+        // overhead: 4 + 2 + ceil(19/8)=3 + (2 + 2 x 2) + 2 = 17
+        // row: 17 + (168 + 60) + 100 = 345
         // indexes: 102 + (60 + 22) = 184
-        // per record: (328.4 + 184) x 1.1 = 563.64
+        // per record: (345 + 184) x 1.1 = 581.9
         const b = result.expected.breakdown;
-        expect(b.rowOverhead).toBeCloseTo(16.4, 6);
+        expect(b.rowOverhead).toBeCloseTo(17, 6);
         expect(b.systemColumns).toBeCloseTo(228, 6);
-        expect(b.customColumns).toBeCloseTo(84, 6);
-        expect(result.expected.bytesPerRecord).toBeCloseTo(563.64, 6);
+        expect(b.customColumns).toBeCloseTo(100, 6);
+        expect(result.expected.bytesPerRecord).toBeCloseTo(581.9, 6);
     });
 
     it('user overrides replace the expected defaults', () => {
@@ -96,8 +97,9 @@ describe('estimateNewTable: text columns', () => {
         });
         // text: 1 x (200 x 0.5 x 2) = 200 bytes
         expect(result.expected.breakdown.customColumns).toBeCloseTo(200, 6);
-        // minimum never goes above its own preset: 0.3 x (200 x 0.1 x 2) = 12
-        expect(result.minimum.breakdown.customColumns).toBeCloseTo(12, 6);
+        // minimum never goes above its own preset: length 10 % -> 200 x 0.1 x 2 = 40 bytes;
+        // with 2 text columns the minimum fill rate is also 100 % (2 + 0.1 x 2 > 2)
+        expect(result.minimum.breakdown.customColumns).toBeCloseTo(40, 6);
     });
 });
 

@@ -53,6 +53,8 @@ export const en = {
         systemColumns: 'System columns',
         customColumns: 'Your columns',
         row: 'Data row',
+        fixedBytes: 'of which fixed-size columns',
+        textBytes: 'of which text',
         indexes: 'Indexes',
         pageFill: 'Page fill factor',
         calibrationFactor: 'Calibration factor',
@@ -88,11 +90,36 @@ export const en = {
         currentRecordsUnknown: 'The current record count is not available for this table.',
         newRecords: 'New records',
         hasFiles: 'This table has file or image columns. Their content uses file capacity, which this version does not estimate.',
+        composition: (fixed: number, text: number, yesNo: number, indexed: number) =>
+            `${fixed} fixed-size columns, ${text} text columns, ${yesNo} Yes/No columns. ${indexed} columns are counted as indexed.`,
         byModel: 'By model',
         byModelHint: 'From column metadata and default fill rates.',
         bySample: 'By sample',
-        bySampleHint: 'Measures how full the columns really are by reading a sample of records.',
-        bySampleUnavailable: 'Not available yet.',
+        bySampleHint: 'Measures how full the columns really are by reading a sample of records. More accurate than the model.',
+        sampleStart: 'Analyze sample',
+        sampleConsent: (size: string, table: string) =>
+            `The tool will read up to ${size} records of ${table}, half from each end of the table, to measure how full its columns are. ` +
+            'It only counts values. Nothing is stored, changed or sent anywhere.',
+        sampleConfirm: 'Read records',
+        sampleCancel: 'Cancel',
+        sampleLoading: 'Reading records...',
+        sampleError: 'Could not read the sample.',
+        sampleTimeout: (seconds: number) =>
+            `No answer in ${seconds} seconds. This table responds slowly to queries, for example because of plug-ins that run on data retrieval or complex security rules. Use the actual size for it.`,
+        sampleStop: 'Stop',
+        sampleEmpty: 'The table has no records to sample.',
+        sampleBasis: (records: string, withValues: number, columns: number) =>
+            `Measured on ${records} records. ${withValues} of ${columns} columns had a value in at least one of them.`,
+        sampleUnread: (columns: number) =>
+            `${columns} columns could not be read in time; the estimate keeps the default assumptions for them.`,
+        sampleNote:
+            'Text is measured; indexes are still estimated. Large, heavily used tables often carry more indexes than the estimate counts, so their real size can be higher.',
+        sampleAgain: 'Read again',
+        actualVsSample: (factor: string) => `Actual size is ${factor} times the sample estimate.`,
+        cautionActivity:
+            'This is an activity table. Its data is split across several database tables, and the admin center reports each of them separately, so the model estimate and the reported size describe different things.',
+        cautionInternal:
+            'This is a system table with indexes that metadata does not describe. The model estimate is likely far too low; rely on the actual size.',
         byActual: 'By actual size',
         byActualHint: 'From the real size of the table, indexes included. The most accurate of the three.',
         tableSize: 'Table size, MB',
