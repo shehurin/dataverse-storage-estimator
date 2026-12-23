@@ -153,15 +153,28 @@ export function ColumnGrid({ rows, assumeMaximum, onChange, createRow, otherText
                                         </td>
                                     )}
                                     <td className="row-actions">
-                                        <button type="button" className="link" onClick={() => duplicate(row)}>
-                                            {t.duplicate}
+                                        <button
+                                            type="button"
+                                            className="icon-button"
+                                            title={t.duplicate}
+                                            aria-label={`${t.duplicate}: ${label}`}
+                                            onClick={() => duplicate(row)}
+                                        >
+                                            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                                                <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                                                <path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" />
+                                            </svg>
                                         </button>
                                         <button
                                             type="button"
-                                            className="link"
+                                            className="icon-button"
+                                            title={t.remove}
+                                            aria-label={`${t.remove}: ${label}`}
                                             onClick={() => onChange(rows.filter((r) => r.id !== row.id))}
                                         >
-                                            {t.remove}
+                                            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                                                <path d="M4 4l8 8M12 4l-8 8" />
+                                            </svg>
                                         </button>
                                     </td>
                                 </tr>

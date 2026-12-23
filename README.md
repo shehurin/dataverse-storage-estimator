@@ -10,6 +10,20 @@ For new columns it also shows what the extra storage costs per month and per yea
 
 This is version 0.1, an early release. See [Limitations](#limitations) before you rely on a figure.
 
+## Screenshots
+
+A planned table: columns on the left, the estimate and how each column type is stored on the right.
+
+![New table tab: a list of planned columns and the minimum, expected and maximum estimate](https://raw.githubusercontent.com/shehurin/dataverse-storage-estimator/master/docs/screenshots/new-table.png)
+
+More records in an existing table: the model, a sample of real records and the actual table size side by side.
+
+![New records tab: estimates by model, by sample and by actual size for the contact table](https://raw.githubusercontent.com/shehurin/dataverse-storage-estimator/master/docs/screenshots/new-records.png)
+
+A new column in an existing table: growth right away, at the ceiling and with backfill, followed by the cost.
+
+![New columns tab: adding a lookup column to the contact table and the resulting growth](https://raw.githubusercontent.com/shehurin/dataverse-storage-estimator/master/docs/screenshots/new-columns.png)
+
 ## What it does
 
 ### New table
@@ -84,7 +98,7 @@ Nothing leaves your machine. The tool makes no requests other than to your Datav
 ## Requirements
 
 - Power Platform ToolBox. Developed and tested with version 1.2.9.
-- A connection to a Dataverse environment for the New records and New columns tabs. The New table tab works without one.
+- A connection to a Dataverse environment.
 - Read access to the tables you want to estimate.
 
 ## Feedback

@@ -109,7 +109,8 @@ body {
     align-items: start;
 }
 
-@media (max-width: 900px) {
+/* Below this width the column grid no longer fits beside the result, so the two stack. */
+@media (max-width: 1100px) {
     .workspace {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -192,19 +193,28 @@ summary:focus-visible {
 
 .column-grid th.num,
 .column-grid td.num {
-    width: 84px;
+    width: 78px;
 }
 
 /* The widest type name must fit, and a name needs room to be read. */
+.column-grid .col-type {
+    width: 34%;
+}
+
 .column-grid .col-type select {
-    min-width: 190px;
+    min-width: 170px;
 }
 
 .column-grid .col-name input {
-    min-width: 130px;
+    min-width: 120px;
 }
 
-/* In a narrow window the grid scrolls sideways instead of squeezing its fields. */
+/* A three-digit percentage must stay readable. */
+.column-grid td.num input {
+    min-width: 68px;
+}
+
+/* Last resort for a very narrow window; at normal widths the grid fits without scrolling. */
 .column-grid-scroll {
     overflow-x: auto;
 }
@@ -226,7 +236,35 @@ summary:focus-visible {
 
 .row-actions {
     width: 1%;
+    padding-right: 0;
     white-space: nowrap;
+}
+
+.icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.icon-button:hover {
+    background: var(--surface);
+    color: var(--accent);
+}
+
+.icon-button svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .btn {

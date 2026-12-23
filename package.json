@@ -15,9 +15,11 @@
     ],
     "configurations": {
         "repository": "https://github.com/shehurin/dataverse-storage-estimator",
-        "readmeUrl": "https://raw.githubusercontent.com/shehurin/dataverse-storage-estimator/master/README.md"
+        "readmeUrl": "https://raw.githubusercontent.com/shehurin/dataverse-storage-estimator/master/README.md",
+        "website": "https://github.com/shehurin/dataverse-storage-estimator"
     },
     "features": {
+        "connections": 1,
         "minAPI": "1.2.8"
     },
     "keywords": [
@@ -64,6 +66,9 @@
         "typescript": "^5.6.3",
         "vite": "^7.1.11",
         "vitest": "^5.1.2"
+    },
+    "overrides": {
+        "tar": "^8.0.2"
     },
     "files": [
         "dist",
