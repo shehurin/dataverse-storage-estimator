@@ -22,6 +22,35 @@ export interface NewTableInput {
     calibrationFactor?: number;
 }
 
+/**
+ * A column as it is physically stored. Planned columns are expanded into these;
+ * columns of an existing table are mapped to these from metadata.
+ */
+export interface PhysicalColumn {
+    name: string;
+    storage: 'fixed' | 'variable' | 'bit';
+    /** Bytes per row. `fixed` storage only. */
+    bytes?: number;
+    /** Maximum length in characters. `variable` storage only. */
+    maxLength?: number;
+    /** Dataverse keeps an index on this column. */
+    indexed?: boolean;
+    /** Counted under "your columns" in the breakdown; otherwise under "system columns". */
+    isCustom?: boolean;
+    /** The value is always present (primary name), so only its length varies. */
+    alwaysFilled?: boolean;
+    fillRate?: number;
+    lengthRate?: number;
+}
+
+export interface ExistingTableInput {
+    /** Every stored column of the table, system columns included. */
+    columns: PhysicalColumn[];
+    /** Number of records to estimate. */
+    records: number;
+    calibrationFactor?: number;
+}
+
 /** What one record is made of, in bytes. */
 export interface RecordBreakdown {
     rowOverhead: number;

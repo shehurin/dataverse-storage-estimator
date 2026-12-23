@@ -60,7 +60,53 @@ export const en = {
         copy: 'Copy result',
         copied: 'Copied',
     },
+    records: {
+        table: 'Table',
+        tablePlaceholder: 'Type a table name',
+        moreTables: (shown: number, total: number) => `Showing ${shown} of ${total}. Type to narrow the list.`,
+        noTables: 'No table matches.',
+        loadingTables: 'Loading tables...',
+        loadingTable: 'Reading table metadata...',
+        tablesError: 'Could not load the list of tables.',
+        tableError: 'Could not read the metadata of this table.',
+        selectTable: 'Select a table to see the estimate.',
+        summary: (columns: number, skipped: number) => `${columns} stored columns, ${skipped} not stored`,
+        infoLabel: 'What does this mean?',
+        storedInfo:
+            'A table has more attributes in its metadata than columns in the database. ' +
+            'Only stored columns take space, so only they are counted.',
+        skippedInfo: 'Not stored in this table:',
+        skippedReasons: {
+            companion: 'display names of lookups and choices',
+            logical: 'columns kept in another table, such as addresses',
+            calculated: 'calculated and formula columns',
+            fileStorage: 'file and image columns (file capacity)',
+            notStored: 'other attributes without a stored value',
+        },
+        currentRecordsExact: (records: string) => `${records} records now (counted just now)`,
+        currentRecordsSnapshot: (records: string) => `${records} records now (Dataverse statistics, up to 24 hours old)`,
+        currentRecordsUnknown: 'The current record count is not available for this table.',
+        newRecords: 'New records',
+        hasFiles: 'This table has file or image columns. Their content uses file capacity, which this version does not estimate.',
+        byModel: 'By model',
+        byModelHint: 'From column metadata and default fill rates.',
+        bySample: 'By sample',
+        bySampleHint: 'Measures how full the columns really are by reading a sample of records.',
+        bySampleUnavailable: 'Not available yet.',
+        byActual: 'By actual size',
+        byActualHint: 'From the real size of the table, indexes included. The most accurate of the three.',
+        tableSize: 'Table size, MB',
+        tableSizeHelp: 'Power Platform admin center: Licensing, Dataverse, your environment, Database.',
+        recordsNow: 'Records now',
+        actualMissing: 'Enter the table size and the current record count.',
+        comparison: (factor: string) =>
+            `Actual size is ${factor} times the expected model estimate. A factor far from 1 means the model needs calibration for this table.`,
+    },
     explanation: {
+        newRecords:
+            'The model estimate counts row data, indexes and page overhead from the table metadata. ' +
+            'The actual-size estimate divides the measured table size by its record count, so it already reflects how this table is really filled. ' +
+            'Prefer it when the table has enough records to be representative.',
         newTable:
             'This is a model estimate, not a measurement. It counts row data, indexes and page overhead. ' +
             'Fixed-size columns take space even when they are empty; text takes space only for what is stored. ' +

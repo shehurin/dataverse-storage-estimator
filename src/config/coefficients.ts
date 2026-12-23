@@ -43,3 +43,24 @@ export const LEVEL_DEFAULTS = {
 } as const;
 
 export type EstimateLevel = keyof typeof LEVEL_DEFAULTS;
+
+/**
+ * Long text needs its own defaults: nobody fills a 100,000-character column to 30 %.
+ * The average length is capped in characters, and long columns are filled less often. Hypotheses.
+ */
+export const TEXT_DEFAULTS = {
+    /** A column longer than this many characters counts as long text. */
+    longTextThreshold: 1000,
+    minimum: { maxAverageChars: 50, longTextFillRate: 0.1 },
+    expected: { maxAverageChars: 200, longTextFillRate: 0.3 },
+} as const;
+
+/** Default fill rate and length rate of a text column with the given maximum length. */
+export function presetRates(level: EstimateLevel, maxLength: number): { fillRate: number; lengthRate: number } {
+    if (level === 'maximum') return { fillRate: 1, lengthRate: 1 };
+    const base = LEVEL_DEFAULTS[level];
+    const text = TEXT_DEFAULTS[level];
+    const lengthRate = maxLength > 0 ? Math.min(base.lengthRate, text.maxAverageChars / maxLength) : base.lengthRate;
+    const fillRate = maxLength > TEXT_DEFAULTS.longTextThreshold ? text.longTextFillRate : base.fillRate;
+    return { fillRate, lengthRate };
+}

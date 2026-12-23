@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Tabs } from './components/Tabs';
 import type { TabItem } from './components/Tabs';
 import { useHost } from './dataverse/useHost';
+import { NewRecordsTab } from './features/new-records/NewRecordsTab';
 import { NewTableTab } from './features/new-table/NewTableTab';
 import { en } from './i18n/en';
 
@@ -34,7 +35,14 @@ function App() {
             <Tabs items={TABS} active={tab} onChange={setTab} />
 
             <main className="content">
-                {tab === 'newTable' ? <NewTableTab /> : <p className="muted">{en.comingSoon}</p>}
+                {/* Tabs stay mounted so switching between them keeps what the user typed. */}
+                <div hidden={tab !== 'newTable'}>
+                    <NewTableTab />
+                </div>
+                <div hidden={tab !== 'newRecords'}>
+                    <NewRecordsTab />
+                </div>
+                {tab !== 'newTable' && tab !== 'newRecords' && <p className="muted">{en.comingSoon}</p>}
             </main>
 
             <footer className="footer">{en.footer}</footer>

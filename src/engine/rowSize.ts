@@ -3,12 +3,12 @@ import {
     COLUMN_TYPES,
     CURRENCY_TABLE_EXTRA,
     INDEX_ROW,
-    LEVEL_DEFAULTS,
     LOB,
     ROW_OVERHEAD,
+    presetRates,
 } from '../config';
 import type { EstimateLevel } from '../config';
-import type { ColumnInput } from './types';
+import type { ColumnInput, PhysicalColumn } from './types';
 
 /** Bytes a set of columns adds to one record. */
 export interface ColumnsSize {
@@ -32,21 +32,25 @@ function clampRate(value: number): number {
 }
 
 /** Fill rate and length rate of a text column at a given level. */
-export function ratesFor(column: ColumnInput, level: EstimateLevel): { fillRate: number; lengthRate: number } {
-    const preset = LEVEL_DEFAULTS[level];
+export function ratesFor(
+    column: Pick<PhysicalColumn, 'fillRate' | 'lengthRate' | 'alwaysFilled' | 'maxLength'>,
+    level: EstimateLevel,
+): { fillRate: number; lengthRate: number } {
     if (level === 'maximum') return { fillRate: 1, lengthRate: 1 };
+    const preset = presetRates(level, column.maxLength ?? 0);
 
     const fill = column.fillRate === undefined ? undefined : clampRate(column.fillRate);
     const length = column.lengthRate === undefined ? undefined : clampRate(column.lengthRate);
 
-    if (level === 'expected') {
-        return { fillRate: fill ?? preset.fillRate, lengthRate: length ?? preset.lengthRate };
-    }
-    // minimum: never above what the user expects
-    return {
-        fillRate: Math.min(preset.fillRate, fill ?? preset.fillRate),
-        lengthRate: Math.min(preset.lengthRate, length ?? preset.lengthRate),
-    };
+    const rates =
+        level === 'expected'
+            ? { fillRate: fill ?? preset.fillRate, lengthRate: length ?? preset.lengthRate }
+            : {
+                  // minimum: never above what the user expects
+                  fillRate: Math.min(preset.fillRate, fill ?? preset.fillRate),
+                  lengthRate: Math.min(preset.lengthRate, length ?? preset.lengthRate),
+              };
+    return column.alwaysFilled ? { ...rates, fillRate: 1 } : rates;
 }
 
 /** Average bytes of one stored text value, including the pointer for values that leave the row. */
@@ -55,62 +59,114 @@ export function textValueBytes(maxLength: number, lengthRate: number): number {
     return bytes > LOB.inRowLimitBytes ? bytes + LOB.pointerBytes : bytes;
 }
 
-function indexRowBytes(keyBytes: number): number {
+export function indexRowBytes(keyBytes: number): number {
     return keyBytes + INDEX_ROW.primaryKeyBytes + INDEX_ROW.overheadBytes;
 }
 
-/** Size of user-defined columns in one record at a given level. */
-export function sizeColumns(columns: ColumnInput[], level: EstimateLevel): ColumnsSize {
-    const size: ColumnsSize = {
-        fixed: 0,
-        variable: 0,
-        storedVariableValues: 0,
-        variableColumns: 0,
-        physicalColumns: 0,
-        indexes: 0,
-    };
-    let bitColumns = 0;
+/** Turns planned columns into the physical columns Dataverse would create for them. */
+export function expandColumns(columns: ColumnInput[]): PhysicalColumn[] {
+    const physical: PhysicalColumn[] = [];
     let hasCurrency = false;
 
     for (const column of columns) {
         const spec = COLUMN_TYPES[column.type];
         switch (spec.storage) {
-            case 'fixed': {
-                const bytes = spec.fixedBytes ?? 0;
-                size.fixed += bytes;
-                // A currency column is two physical columns: the value and its base twin.
-                size.physicalColumns += column.type === 'currency' ? 2 : 1;
-                if (spec.indexed) size.indexes += indexRowBytes(bytes);
-                if (column.type === 'currency') hasCurrency = true;
+            case 'fixed':
+                if (column.type === 'currency') {
+                    // The value and its twin in the base currency.
+                    hasCurrency = true;
+                    const half = (spec.fixedBytes ?? 0) / 2;
+                    physical.push({ name: column.name, storage: 'fixed', bytes: half, isCustom: true });
+                    physical.push({ name: `${column.name} (base)`, storage: 'fixed', bytes: half, isCustom: true });
+                } else {
+                    physical.push({
+                        name: column.name,
+                        storage: 'fixed',
+                        bytes: spec.fixedBytes ?? 0,
+                        indexed: spec.indexed,
+                        isCustom: true,
+                    });
+                }
                 break;
-            }
-            case 'variable': {
-                const { fillRate, lengthRate } = ratesFor(column, level);
-                const maxLength = column.maxLength ?? spec.defaultMaxLength ?? 0;
-                size.variable += fillRate * textValueBytes(maxLength, lengthRate);
-                size.storedVariableValues += fillRate;
-                size.variableColumns += 1;
-                size.physicalColumns += 1;
+            case 'variable':
+                physical.push({
+                    name: column.name,
+                    storage: 'variable',
+                    maxLength: column.maxLength ?? spec.defaultMaxLength ?? 0,
+                    fillRate: column.fillRate,
+                    lengthRate: column.lengthRate,
+                    isCustom: true,
+                });
                 break;
-            }
             case 'bit':
-                bitColumns += 1;
-                size.physicalColumns += 1;
+                physical.push({ name: column.name, storage: 'bit', isCustom: true });
                 break;
             case 'none':
                 break;
         }
     }
 
-    size.fixed += Math.ceil(bitColumns / 8);
-
     if (hasCurrency) {
-        size.fixed += CURRENCY_TABLE_EXTRA.currencyLookupBytes + CURRENCY_TABLE_EXTRA.exchangeRateBytes;
-        size.physicalColumns += 2;
-        size.indexes += indexRowBytes(CURRENCY_TABLE_EXTRA.currencyLookupBytes);
+        physical.push({
+            name: 'Currency',
+            storage: 'fixed',
+            bytes: CURRENCY_TABLE_EXTRA.currencyLookupBytes,
+            indexed: true,
+            isCustom: true,
+        });
+        physical.push({
+            name: 'Exchange rate',
+            storage: 'fixed',
+            bytes: CURRENCY_TABLE_EXTRA.exchangeRateBytes,
+            isCustom: true,
+        });
     }
 
+    return physical;
+}
+
+/** Size of physical columns in one record at a given level. */
+export function sizePhysicalColumns(columns: PhysicalColumn[], level: EstimateLevel): ColumnsSize {
+    const size: ColumnsSize = {
+        fixed: 0,
+        variable: 0,
+        storedVariableValues: 0,
+        variableColumns: 0,
+        physicalColumns: columns.length,
+        indexes: 0,
+    };
+    let bitColumns = 0;
+
+    for (const column of columns) {
+        switch (column.storage) {
+            case 'fixed': {
+                const bytes = column.bytes ?? 0;
+                size.fixed += bytes;
+                if (column.indexed) size.indexes += indexRowBytes(bytes);
+                break;
+            }
+            case 'variable': {
+                const { fillRate, lengthRate } = ratesFor(column, level);
+                const valueBytes = textValueBytes(column.maxLength ?? 0, lengthRate);
+                size.variable += fillRate * valueBytes;
+                size.storedVariableValues += fillRate;
+                size.variableColumns += 1;
+                if (column.indexed) size.indexes += indexRowBytes(fillRate * valueBytes);
+                break;
+            }
+            case 'bit':
+                bitColumns += 1;
+                break;
+        }
+    }
+
+    size.fixed += Math.ceil(bitColumns / 8);
     return size;
+}
+
+/** Size of planned columns in one record at a given level. */
+export function sizeColumns(columns: ColumnInput[], level: EstimateLevel): ColumnsSize {
+    return sizePhysicalColumns(expandColumns(columns), level);
 }
 
 /** SQL Server overhead of one data row. */
@@ -120,5 +176,3 @@ export function rowOverheadBytes(physicalColumns: number, variableColumns: numbe
         variableColumns > 0 ? ROW_OVERHEAD.variableCount + ROW_OVERHEAD.variableOffset * storedVariableValues : 0;
     return ROW_OVERHEAD.header + ROW_OVERHEAD.columnCount + nullBitmap + variablePart + ROW_OVERHEAD.slot;
 }
-
-export { indexRowBytes };

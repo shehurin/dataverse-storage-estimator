@@ -1,4 +1,6 @@
 export * from './types';
 export * from './newTable';
+export * from './existingTable';
+export * from './actual';
 export * from './format';
-export { sizeColumns, rowOverheadBytes, textValueBytes, ratesFor } from './rowSize';
+export { sizeColumns, sizePhysicalColumns, expandColumns, rowOverheadBytes, textValueBytes, ratesFor } from './rowSize';

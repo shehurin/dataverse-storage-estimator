@@ -1,10 +1,10 @@
 import {
     COLUMN_TYPES,
-    LEVEL_DEFAULTS,
     MAX_IN_ROW_BYTES,
     PAGE_FILL_FACTOR,
     PRIMARY_NAME_DEFAULT_MAX_LENGTH,
     SYSTEM_COLUMNS,
+    presetRates,
 } from '../config';
 import type { EstimateLevel } from '../config';
 import { indexRowBytes, rowOverheadBytes, sizeColumns, textValueBytes } from './rowSize';
@@ -19,7 +19,7 @@ function estimateLevel(input: NewTableInput, level: EstimateLevel): Estimate {
 
     // The primary name is required, so it is always filled; only its length varies.
     const nameMaxLength = input.primaryNameMaxLength ?? PRIMARY_NAME_DEFAULT_MAX_LENGTH;
-    const nameLengthRate = LEVEL_DEFAULTS[level].lengthRate;
+    const nameLengthRate = presetRates(level, nameMaxLength).lengthRate;
     const nameBytes = textValueBytes(nameMaxLength, nameLengthRate);
 
     const custom = sizeColumns(input.columns, level);

@@ -1,4 +1,4 @@
-import { COLUMN_TYPES, LEVEL_DEFAULTS } from '../config';
+import { COLUMN_TYPES, presetRates } from '../config';
 import type { ColumnType } from '../config';
 import { en } from '../i18n/en';
 
@@ -59,6 +59,9 @@ export function ColumnGrid({ rows, assumeMaximum, onChange, createRow }: ColumnG
                     <tbody>
                         {rows.map((row, index) => {
                             const isText = COLUMN_TYPES[row.type].storage === 'variable';
+                            // What the estimate assumes when the user leaves the field empty.
+                            const preset = presetRates('expected', Number(row.maxLength) || 0);
+                            const percent = (rate: number) => String(Number((rate * 100).toFixed(1)));
                             const label = row.name || t.defaultName(index + 1);
                             return (
                                 <tr key={row.id}>
@@ -107,7 +110,7 @@ export function ColumnGrid({ rows, assumeMaximum, onChange, createRow }: ColumnG
                                                     min={0}
                                                     max={100}
                                                     value={row.lengthPct}
-                                                    placeholder={String(LEVEL_DEFAULTS.expected.lengthRate * 100)}
+                                                    placeholder={percent(preset.lengthRate)}
                                                     aria-label={`${t.lengthRate}: ${label}`}
                                                     onChange={(e) => update(row.id, { lengthPct: e.target.value })}
                                                 />
@@ -126,7 +129,7 @@ export function ColumnGrid({ rows, assumeMaximum, onChange, createRow }: ColumnG
                                                     min={0}
                                                     max={100}
                                                     value={row.fillPct}
-                                                    placeholder={String(LEVEL_DEFAULTS.expected.fillRate * 100)}
+                                                    placeholder={percent(preset.fillRate)}
                                                     aria-label={`${t.fillRate}: ${label}`}
                                                     onChange={(e) => update(row.id, { fillPct: e.target.value })}
                                                 />
